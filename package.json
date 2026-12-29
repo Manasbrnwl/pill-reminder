@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "test": "node --test test/security.test.js test/snooze.test.js",
+    "test": "node --test test/security.test.js test/snooze.test.js test/duplicate-jobs.test.js",
     "worker": "node src/worker.js"
   },
   "keywords": [

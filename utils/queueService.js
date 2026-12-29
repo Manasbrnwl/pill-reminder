@@ -82,6 +82,12 @@ const dueTime = (reminder) =>
 // The next occurrence of a repeating reminder is created exactly once: by the
 // first notification, or by taking the dose before it rings. Reminders that
 // rang before this field existed count as already scheduled.
+// One job per dose and due time. Adding the same job again (the hourly
+// refresh, a restart, a schedule request) finds it already queued and adds
+// nothing, so a dose rings once. A snooze or a new time gives a new ID.
+const reminderJobId = (reminderId, time) => `reminder-${reminderId}-${new Date(time).getTime()}`;
+const missedCheckJobId = (reminderId, due) => `missed-${reminderId}-${new Date(due).getTime()}`;
+
 const claimNextOccurrence = async (reminderId) => {
   const result = await Reminder.updateOne(
     { _id: reminderId, nextScheduled: { $ne: true }, notificationSent: { $ne: true } },
@@ -123,6 +129,18 @@ const processReminderJob = async (job) => {
     if (dueTime(reminder).getTime() - addISTOffset(new Date()).getTime() > 60 * 1000) {
       logger.info(`Reminder ${reminderId} is snoozed until later, skipping early job`);
       return { success: false, reason: "snoozed_until_later" };
+    }
+
+    // Send once per due time, even when the same dose was queued twice
+    // (jobs added before job IDs, or two workers picking up copies).
+    const due = dueTime(reminder);
+    const claimed = await Reminder.updateOne(
+      { _id: reminder._id, notifiedFor: { $ne: due } },
+      { $set: { notifiedFor: due } }
+    );
+    if (claimed.modifiedCount !== 1) {
+      logger.info(`Reminder ${reminderId} was already sent for ${due.toISOString()}, skipping`);
+      return { success: false, reason: "already_notified" };
     }
 
     const firstRing = await claimNextOccurrence(reminder._id);
@@ -361,6 +379,7 @@ async function scheduleMissedDoseCheck(reminder) {
           reminderId: reminder._id.toString()
         },
         {
+          jobId: missedCheckJobId(reminder._id, reminderTime),
           delay,
           attempts: 3,
           backoff: {
@@ -387,6 +406,7 @@ async function scheduleMissedDoseCheck(reminder) {
         reminderId: reminder._id.toString()
       },
       {
+        jobId: missedCheckJobId(reminder._id, reminderTime),
         delay,
         attempts: 3,
         backoff: {
@@ -691,6 +711,7 @@ async function scheduleReminder(reminderId, reminderTime) {
         reminderId: reminderId.toString()
       },
       {
+        jobId: reminderJobId(reminderId, reminderTime),
         delay,
         attempts: 3,
         backoff: {
@@ -997,6 +1018,8 @@ module.exports = {
   initializeQueues,
   dueTime,
   claimNextOccurrence,
+  reminderJobId,
+  missedCheckJobId,
   startWorkers,
   stopWorkers,
   cancelReminder,

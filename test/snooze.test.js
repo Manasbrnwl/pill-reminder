@@ -30,9 +30,11 @@ function response() {
 
 const owner = "a".repeat(24);
 const MIN = 60000;
+// Dates compare by value, as MongoDB compares them.
+const value = (x) => (x instanceof Date ? x.getTime() : x);
 const matches = (doc, filter) => Object.entries(filter).every(([key, want]) => {
   if (want && typeof want === "object" && "$in" in want) return want.$in.includes(doc[key]);
-  if (want && typeof want === "object" && "$ne" in want) return doc[key] !== want.$ne;
+  if (want && typeof want === "object" && "$ne" in want) return value(doc[key]) !== value(want.$ne);
   return String(doc[key]) === String(want);
 });
 

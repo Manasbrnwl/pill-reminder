@@ -69,6 +69,12 @@ const ReminderSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // The due time the last notification was sent for. A copy of the same job
+  // finds it already claimed and sends nothing; a snooze sets a new due time.
+  notifiedFor: {
+    type: Date,
+    default: null
+  },
   notificationCount: {
     type: Number,
     default: 0

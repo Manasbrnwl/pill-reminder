@@ -125,13 +125,12 @@ The repository is prepared for Vercel, **but nothing has been deployed from it y
 - **Worker:** the `Dockerfile` builds `src/worker.js`, which `vercel.json` declares as the Vercel Daemon `reminder-worker` (1 instance, 1 GB). Daemons are in public beta, run only for production deployments, and on the Hobby plan count memory for every hour they run, so check the [Daemons limits](https://vercel.com/docs/daemons/limits) first.
 - **Web app:** a separate Vercel project with `web/` as its root. A sample-data build is live at <https://medicine-reminder-web-kappa.vercel.app>.
 
-Before the first backend deploy, add every required variable above to the Vercel project (`vercel env add` or the dashboard) and make sure no other copy of the worker uses the same Redis, or each reminder is sent twice.
+Before the first backend deploy, add every required variable above to the Vercel project (`vercel env add` or the dashboard). A second worker on the same Redis (a local `npm start` left running, say) won't send reminders twice, since each dose is queued and sent once, but it will take some of the jobs and run them with its own code and settings, so keep only one.
 
 Any other Node host works too: run `npm start` for both parts in one process, or run the API and `npm run worker` as two processes.
 
 ## Known issues
 
-- The hourly refresh queues every pending dose again without a job ID, so a dose can be queued, and its notification sent, more than once.
 - Deleting a medicine leaves its reminders, which then show as "Unknown".
 - A reminder without instructions sends "It's time to take - Name : undefined".
 - Google sign-in needs an FCM token, so the web app offers password and email-code sign-in only.
@@ -145,7 +144,6 @@ Ordered roughly by value for the effort. Sizes are rough: **S** is a day or two,
 
 | Idea | Why | Size |
 | --- | --- | --- |
-| Queue each dose once | The hourly refresh re-adds jobs for doses already queued, so people can get the same reminder several times | S |
 | Delete or archive a medicine's reminders with it | Stops "Unknown" reminders from ringing after a medicine is removed | S |
 | Leave the instruction out of the notification when it's empty | Removes "undefined" from real notifications | S |
 | Store real UTC times and each user's time zone | Times are stored as India time labelled as UTC; this breaks for travel and users abroad | M |
