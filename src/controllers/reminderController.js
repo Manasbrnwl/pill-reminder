@@ -556,8 +556,8 @@ exports.getDependentReminders = async (req, res) => {
           reminder.status === "snoozed" && reminder.snoozedUntil
             ? clockOf(reminder.snoozedUntil)
             : null,
-        medicine_name: reminder.medicine?.name || "Unknown",
-        medicine_category: reminder.medicine?.category || "Unknown"
+        medicine_name: reminder.medicine?.name || reminder.medicineName || "Unknown",
+        medicine_category: reminder.medicine?.category || reminder.category || "Unknown"
       };
     });
 
@@ -910,8 +910,8 @@ exports.getRemindersWithMedicineDetails = async (req, res) => {
           reminder.status === "snoozed" && reminder.snoozedUntil
             ? clockOf(reminder.snoozedUntil)
             : null,
-        medicine_name: reminder.medicine?.name || "Unknown",
-        medicine_category: reminder.medicine?.category || "Unknown"
+        medicine_name: reminder.medicine?.name || reminder.medicineName || "Unknown",
+        medicine_category: reminder.medicine?.category || reminder.category || "Unknown"
       };
     });
 

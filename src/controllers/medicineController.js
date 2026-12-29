@@ -1,4 +1,6 @@
 const Medicine = require("../models/Medicine");
+const Reminder = require("../models/Reminder");
+const { cancelReminder } = require("../../utils/queueService");
 
 // @desc    Get all medicines for a user
 // @route   GET /api/medicines
@@ -140,9 +142,23 @@ exports.deleteMedicine = async (req, res) => {
 
     await medicine.deleteOne();
 
+    // Doses still to come go with the medicine, so nothing rings for it.
+    // Taken and missed doses stay as history (streaks and counts use them)
+    // and keep the medicine's name.
+    const open = { medicine: medicine._id, user: req.user.id, status: { $in: ["pending", "snoozed"] } };
+    const openIds = (await Reminder.find(open).select("_id").lean()).map((r) => r._id.toString());
+    await Reminder.deleteMany(open);
+    await Reminder.updateMany(
+      { medicine: medicine._id, user: req.user.id },
+      { $set: { medicineName: medicine.name } }
+    );
+    // A job that fires anyway finds no reminder and skips, so a queue
+    // that can't be reached doesn't fail the delete.
+    for (const id of openIds) await cancelReminder(id).catch(() => {});
+
     res.json({
       success: true,
-      data: {}
+      data: { removedReminders: openIds.length }
     });
   } catch (error) {
     res.status(500).json({

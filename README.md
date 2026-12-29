@@ -131,7 +131,6 @@ Any other Node host works too: run `npm start` for both parts in one process, or
 
 ## Known issues
 
-- Deleting a medicine leaves its reminders, which then show as "Unknown".
 - A reminder without instructions sends "It's time to take - Name : undefined".
 - Google sign-in needs an FCM token, so the web app offers password and email-code sign-in only.
 - The API has not yet been tested end to end against live MongoDB, Redis, email, FCM and Razorpay since the dependency upgrade.
@@ -144,7 +143,6 @@ Ordered roughly by value for the effort. Sizes are rough: **S** is a day or two,
 
 | Idea | Why | Size |
 | --- | --- | --- |
-| Delete or archive a medicine's reminders with it | Stops "Unknown" reminders from ringing after a medicine is removed | S |
 | Leave the instruction out of the notification when it's empty | Removes "undefined" from real notifications | S |
 | Store real UTC times and each user's time zone | Times are stored as India time labelled as UTC; this breaks for travel and users abroad | M |
 | Rate limiting in Redis instead of memory | Each serverless instance has its own counter, so the limit doesn't hold on Vercel | S |
@@ -547,11 +545,12 @@ Here are some example query parameter combinations:
 - **URL**: `/api/medicines/:id`
 - **Method**: `DELETE`
 - **Auth Required**: Yes
+- **Effect**: the medicine's pending and snoozed doses are deleted and their queued notifications cancelled. Taken and missed doses stay as history and keep the medicine's name (`medicine_name` in the day lists).
 - **Response**:
   ```json
   {
     "success": true,
-    "data": {}
+    "data": { "removedReminders": 3 }
   }
   ```
 

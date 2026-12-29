@@ -77,6 +77,7 @@ export default function Medicines() {
     try {
       await api.del(`/medicines/${deleting._id}`);
       meds.set((rows) => rows.filter((m) => m._id !== deleting._id));
+      day.reload(); // its upcoming doses went with it
       setDeleting(null);
     } catch (e) {
       setDelError(e.message);
@@ -160,7 +161,7 @@ export default function Medicines() {
       </Dialog>
 
       <Dialog open={!!deleting} onClose={() => setDeleting(null)} title={`Delete ${deleting?.name || ""}?`} labelledBy="del-title">
-        <p>This removes {deleting?.name} from your list. Its reminders are not deleted: they keep notifying you and show as "Unknown" until you remove them.</p>
+        <p>This removes {deleting?.name} and its upcoming doses, so it stops reminding you. Doses you already took or missed stay in your history.</p>
         {delError && <p className="form-error" role="alert">{delError}</p>}
         <div className="panel-actions">
           <Button variant="ghost" onClick={() => setDeleting(null)}>Cancel</Button>

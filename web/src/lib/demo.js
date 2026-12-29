@@ -100,8 +100,8 @@ const formatted = (r) => {
     time: r.time.slice(11, 19),
     status: r.status,
     snoozed_until: r.status === "snoozed" && r.snoozedUntil ? r.snoozedUntil.slice(11, 19) : null,
-    medicine_name: p.medicine?.name || "Unknown",
-    medicine_category: p.medicine?.category || "Unknown",
+    medicine_name: p.medicine?.name || r.medicineName || "Unknown",
+    medicine_category: p.medicine?.category || r.category || "Unknown",
   };
 };
 const onDate = (user, date) =>
@@ -156,9 +156,14 @@ export async function demoRequest(method, path, body) {
       return { success: true, data: item };
     }
     if (method === "DELETE") {
-      // Like the server: the medicine goes, its reminders stay ("Unknown").
+      // Like the server: doses still to come go with the medicine; taken and
+      // missed doses stay as history and keep its name.
       medicines.splice(medicines.indexOf(item), 1);
-      return { success: true, data: {} };
+      const open = (r) => r.medicine === item._id && (r.status === "pending" || r.status === "snoozed");
+      const removedReminders = reminders.filter(open).length;
+      reminders = reminders.filter((r) => !open(r));
+      reminders.forEach((r) => { if (r.medicine === item._id) Object.assign(r, { medicineName: item.name, category: item.category }); });
+      return { success: true, data: { removedReminders } };
     }
     return { success: true, data: item };
   }
@@ -185,7 +190,10 @@ export async function demoRequest(method, path, body) {
     const mostTakenMedicines = Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
-      .map(([id, count]) => { const x = medicines.find((y) => y._id === id); return { count, name: x.name, category: x.category }; });
+      .map(([id, count]) => ({ count, x: medicines.find((y) => y._id === id) }))
+      // Like the server's lookup: a deleted medicine drops out of the list.
+      .filter(({ x }) => x)
+      .map(({ count, x }) => ({ count, name: x.name, category: x.category }));
     return { success: true, data: { user: { name: me.name, email: me.email }, reminderCounts: c, streakPoints, mostTakenMedicines } };
   }
   if (route === "POST /reminders") {

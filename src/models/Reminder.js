@@ -6,6 +6,12 @@ const ReminderSchema = new mongoose.Schema({
     ref: "Medicine",
     required: true
   },
+  // Set when the medicine is deleted, so the taken and missed doses kept as
+  // history still show its name.
+  medicineName: {
+    type: String,
+    trim: true
+  },
   dosage: {
     type: String,
     required: [true, "Please add dosage information"]

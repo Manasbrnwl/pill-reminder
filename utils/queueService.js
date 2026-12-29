@@ -116,6 +116,15 @@ const processReminderJob = async (job) => {
       return { success: false, reason: "reminder_not_found" };
     }
 
+    // An open dose whose medicine was deleted before deleting took its doses
+    // with it: remove it, as a delete now does, instead of ringing for
+    // "undefined" and showing as "Unknown".
+    if (!reminder.medicine && ["pending", "snoozed"].includes(reminder.status)) {
+      await Reminder.deleteOne({ _id: reminder._id, status: { $in: ["pending", "snoozed"] } });
+      logger.info(`Reminder ${reminderId} has no medicine, removed`);
+      return { success: false, reason: "medicine_deleted" };
+    }
+
     // Only pending and snoozed doses ring
     if (!reminder.active || !["pending", "snoozed"].includes(reminder.status)) {
       logger.info(

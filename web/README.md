@@ -52,8 +52,6 @@ through the browser's time zone (`src/lib/time.js`).
 
 ## Known gaps in the API that the app shows rather than hides
 
-- Deleting a medicine leaves its reminders, which then show as "Unknown". The
-  delete dialog says so.
 - A notification without instructions ends in "undefined". The Add reminder
   preview shows this and asks for a short instruction.
 - Google sign-in needs an FCM token, which a browser doesn't have, so the web
