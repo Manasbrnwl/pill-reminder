@@ -1,0 +1,43 @@
+{
+  "name": "medicine-reminder",
+  "version": "1.0.0",
+  "description": "A medication reminder application",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "node --test test/security.test.js test/snooze.test.js",
+    "worker": "node src/worker.js"
+  },
+  "keywords": [
+    "medicine",
+    "reminder",
+    "healthcare"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "bullmq": "^6.9.7",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^7.5.1",
+    "firebase-admin": "^14.7.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.14.1",
+    "morgan": "^1.10.1",
+    "nodemailer": "^11.4.1",
+    "razorpay": "^2.9.6",
+    "redis": "^4.7.1",
+    "twilio": "^4.22.0",
+    "winston": "^3.8.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.15"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+web
+test
+logs
+runs
+.duet
+.git
+.vercel
+.env*
+*.md

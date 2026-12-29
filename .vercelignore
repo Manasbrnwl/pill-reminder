@@ -1,0 +1,8 @@
+web
+runs
+.duet
+logs
+test
+node_modules
+.env*
+*.md
