@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/useResource";
 import { clockNow, fromMinutes, longDate, inWords, partOfDay, shortDate, wallTime } from "../lib/time";
-import { describeDose, findingFor, KIND_LABEL, tally } from "../components/doses";
+import { describeDose, dueAt, findingFor, KIND_LABEL, nextUp, tally } from "../components/doses";
 import DayStrip, { Legend } from "../components/DayStrip";
 import { FormIcon, PlusIcon } from "../components/icons";
 import { Avatar, Button, Empty, ErrorBox, Skeleton, Toast, plural, rupees } from "../components/ui";
@@ -62,7 +62,10 @@ function DoseRow({ dose, onTake, onMiss, onSnooze, busy, error }) {
           {error ? (
             <span className="row-error">{error}</span>
           ) : (
-            [dose.dosage, dose.form, dose.snoozedTo && dose.kind !== "snoozed" && `snoozed to ${dose.snoozedTo}`].filter(Boolean).join(" · ")
+            // The snoozed time goes first, so a narrow row cuts the form instead
+            [dose.snoozedTo && dose.kind !== "snoozed" && `Snoozed to ${dose.snoozedTo}`, dose.dosage, dose.form]
+              .filter(Boolean)
+              .join(" · ")
           )}
         </span>
       </div>
@@ -103,7 +106,7 @@ function DoseRow({ dose, onTake, onMiss, onSnooze, busy, error }) {
 
 function NextDose({ doses, now, tomorrow, onTake, busy }) {
   const due = doses.find((d) => d.kind === "due");
-  const next = due || doses.find((d) => d.kind === "later");
+  const next = due || nextUp(doses);
   const upcoming = next ? null : tomorrow;
   if (!next && !upcoming) {
     return <p className="muted">Nothing else is scheduled.</p>;
@@ -117,9 +120,9 @@ function NextDose({ doses, now, tomorrow, onTake, busy }) {
       </div>
       <p className="muted" style={{ marginTop: 2 }}>{[dose.dosage, dose.form].filter(Boolean).join(" · ") || "—"}</p>
       <p className="num" style={{ marginTop: 14, fontSize: 24, lineHeight: "30px" }}>
-        {dose.time}
+        {dueAt(dose)}
         <span className="muted" style={{ fontSize: 14, marginLeft: 8 }}>
-          {upcoming ? "tomorrow" : due ? "due now" : inWords(dose.minute - now.minutes)}
+          {upcoming ? "tomorrow" : due ? "due now" : `${dose.kind === "snoozed" ? "snoozed, " : ""}${inWords(dose.dueMinute - now.minutes)}`}
         </span>
       </p>
       <div style={{ marginTop: "auto", paddingTop: 16 }}>
@@ -312,7 +315,7 @@ export default function Today() {
               <span className="label">Still to take</span>
               <span className="value">{loading ? <Skeleton w={40} h={32} /> : c.open}</span>
               <span className="caption">
-                {nextOpen ? <>Next: <b>{nextOpen.name}</b> at {nextOpen.snoozedTo || nextOpen.time}</> : tomorrowFirst ? <>Next: <b>{tomorrowFirst.name}</b> at {tomorrowFirst.time} tomorrow</> : "Nothing else today"}
+                {nextOpen ? <>Next: <b>{nextOpen.name}</b> at {dueAt(nextOpen)}</> : tomorrowFirst ? <>Next: <b>{tomorrowFirst.name}</b> at {tomorrowFirst.time} tomorrow</> : "Nothing else today"}
               </span>
             </div>
             <div className={`tile span-3 ${c.missed ? "alert" : ""}`}>

@@ -57,17 +57,27 @@ export function tally(doses) {
   return c;
 }
 
+/** When a dose is due: its snoozed time once snoozed, otherwise its own time. */
+export const dueAt = (dose) => dose.snoozedTo || dose.time;
+
+/** The next dose still to come today, a snoozed one included, by when it is due. */
+export function nextUp(doses) {
+  return doses
+    .filter((d) => d.kind === "later" || d.kind === "snoozed")
+    .reduce((first, d) => (!first || d.dueMinute < first.dueMinute ? d : first), null);
+}
+
 /** The one fact the screen leads with. */
 export function findingFor(doses, nowMinutes) {
   const due = doses.find((d) => d.kind === "due");
-  if (due) return { tone: "due", text: `${due.name} ${due.dosage || ""} is due now, at ${due.time}.`.replace("  ", " ") };
+  if (due) return { tone: "due", text: `${due.name} ${due.dosage || ""} is due now, at ${dueAt(due)}.`.replace("  ", " ") };
   const overdue = doses.find((d) => d.kind === "overdue");
-  if (overdue) return { tone: "overdue", text: `${overdue.name} at ${overdue.snoozedTo || overdue.time} is ${inWords(nowMinutes - overdue.dueMinute).replace(" ago", "")} late and will be marked missed.` };
+  if (overdue) return { tone: "overdue", text: `${overdue.name} at ${dueAt(overdue)} is ${inWords(overdue.dueMinute - nowMinutes).replace(" ago", "")} late and will be marked missed.` };
   const missed = doses.filter((d) => d.kind === "missed");
-  const next = doses.find((d) => d.kind === "later");
-  if (missed.length === 1) return { tone: "missed", text: `${missed[0].name} at ${missed[0].time} was missed${next ? `. Next is ${next.name} ${inWords(next.minute - nowMinutes)}` : ""}.` };
+  const next = nextUp(doses);
+  if (missed.length === 1) return { tone: "missed", text: `${missed[0].name} at ${missed[0].time} was missed${next ? `. Next is ${next.name} ${inWords(next.dueMinute - nowMinutes)}` : ""}.` };
   if (missed.length > 1) return { tone: "missed", text: `${missed.length} doses were missed today: ${missed.map((d) => `${d.name} at ${d.time}`).join(", ")}.` };
-  if (next) return { tone: "later", text: `Next is ${next.name} at ${next.time}, ${inWords(next.minute - nowMinutes)}.` };
+  if (next) return { tone: "later", text: `Next is ${next.name} at ${dueAt(next)}, ${inWords(next.dueMinute - nowMinutes)}.` };
   if (doses.length) return { tone: "taken", text: "Every dose today is taken." };
   return { tone: "none", text: "No doses are scheduled today." };
 }
